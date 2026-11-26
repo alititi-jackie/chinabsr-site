@@ -75,7 +75,7 @@ function enablePhotoViewer() {
     trigger.addEventListener('click', () => openImage(image, image.closest('figure')?.querySelector('figcaption')?.textContent));
   }
 
-  for (const link of document.querySelectorAll('a.card')) {
+  for (const link of document.querySelectorAll('a.card:not(.video-card)')) {
     const image = link.querySelector('img');
     if (!image) continue;
     const card = document.createElement('article');

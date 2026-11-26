@@ -1,0 +1,51 @@
+name: YouTube catalog
+on:
+  schedule:
+    - cron: '43 13 * * *'
+    - cron: '18 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Catalog operation
+        default: sync
+        type: choice
+        options:
+          - sync
+          - check
+permissions:
+  contents: write
+concurrency:
+  group: youtube-catalog
+  cancel-in-progress: false
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPERATION: ${{ inputs.operation || (github.event.schedule == '18 14 * * 1' && 'check' || 'sync') }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check YouTube
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 scripts/youtube_catalog.py "$OPERATION"
+      - name: Validate and prepare review
+        id: review
+        run: |
+          git add data/videos.json
+          if test -f data/video-health.json; then git add data/video-health.json; fi
+          if git diff --cached --quiet; then
+            echo 'Catalog unchanged.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 build.py
+          git diff --check
+          git add -u
+          branch="youtube-review/$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Review YouTube catalog ($OPERATION)"
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Review and merge: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1" >> "$GITHUB_STEP_SUMMARY"

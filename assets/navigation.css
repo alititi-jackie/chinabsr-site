@@ -38,3 +38,4 @@ button.view-image {display:block;width:100%;margin:0;padding:0;border:0;border-r
 body:has(.photo-viewer[open]) {overflow:hidden}
 .hero .nav {flex-wrap:wrap}
 .hero .copy {padding-top:max(3rem,5vw)}
+@media(max-width:550px){.mainnav-in{gap:clamp(5px,2.5vw,16px);width:min(94%,72rem)}.mainnav a,.mainnav button.share-text{font-size:clamp(.78rem,3.6vw,1rem)}}
