@@ -45,3 +45,16 @@ body:has(.photo-viewer[open]) {overflow:hidden}
 .hero .nav {flex-wrap:wrap}
 .hero .copy {padding-top:max(3rem,5vw)}
 @media(max-width:550px){.mainnav-in{gap:clamp(5px,2.5vw,16px);width:min(94%,72rem)}.mainnav a,.mainnav button.share-text{font-size:clamp(.78rem,3.6vw,1rem)}}
+
+/* OpenAA UI 0.17.0: original action styles. */
+.oa-actions{display:flex;align-items:center;gap:6px;flex:none}.oa-icon{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--oa-icon-color,#3c4043);padding:0;cursor:pointer}.oa-icon svg{width:21px;height:21px}.oa-icon:hover{background:var(--oa-hover,#f1f3f4);color:var(--oa-icon-color,#3c4043)}.oa-icon:focus-visible{outline:2px solid #93c5fd}.oa-sites{position:relative}.oa-menu{position:absolute;right:0;top:calc(100% + 6px);box-sizing:border-box;width:136px;padding:6px;background:var(--oa-surface,#fff);border:1px solid var(--oa-border);border-radius:12px;box-shadow:0 4px 14px rgba(32,33,36,.12);z-index:120}.oa-menu[hidden]{display:none}.oa-menu a{display:flex;align-items:center;min-height:38px;padding:0 10px;border-radius:8px;color:var(--oa-text,#27272a);font-size:13px;text-decoration:none;white-space:nowrap}.oa-menu a:hover,.oa-menu a:focus-visible{background:var(--oa-hover,#f4f4f5)}.oa-menu a[aria-current]{font-weight:700}
+.oa-toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:200;max-width:min(92vw,480px);padding:8px 16px;border-radius:12px;background:#27272a;color:#fff;font-size:14px;line-height:1.5;text-align:center;box-shadow:0 8px 24px rgba(15,23,42,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.oa-toast.oa-toast-show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.oa-toast{transition:none}}
+
+header#top{position:relative;z-index:101}
+header#top .oa-actions{--oa-border:#d5dce6;--oa-text:#111827;--oa-surface:#fff;--oa-hover:#f1f3f4;margin-left:auto}
+header#top .oa-menu{display:block;max-height:calc(100vh - 100px);overflow:auto}
+header#top .oa-menu[hidden]{display:none}
+@media(max-width:760px){header#top .oa-actions{gap:2px}header#top .wrap{gap:6px}}
+@media(max-width:360px){header#top .site-brand{gap:6px}header#top .site-brand .brand-copy{font-size:18px}}

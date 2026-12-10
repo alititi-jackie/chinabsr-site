@@ -1,22 +1,48 @@
-const shareButton = document.getElementById('share');
-shareButton.hidden = false;
-let statusTimer;
-shareButton.addEventListener('click', async () => {
-  const url = location.href;
-  const status = document.getElementById('share-status');
-  try {
-    if (navigator.share) {
-      await navigator.share({title:document.title,url});
-    } else {
-      await navigator.clipboard.writeText(url);
-      status.textContent = '链接已复制';
-      clearTimeout(statusTimer);
-      statusTimer = setTimeout(() => { status.textContent = ''; }, 2000);
-    }
-  } catch (error) {
-    if (error.name !== 'AbortError') window.prompt('复制网址', url);
+/* OpenAA UI 0.17.0 shared actions and toast. */
+/* Shared behavior; callers retain their own presentation.
+   Merge into window.OpenAAUI, never replace or freeze it: sibling
+   scripts (e.g. toast.js) register their own members on the same
+   object, in any load order. */
+window.OpenAAUI = Object.assign(window.OpenAAUI || {}, {
+  bindMenu(button, menu, beforeToggle = () => {}) {
+    const close = () => { menu.hidden = true; button.setAttribute('aria-expanded','false'); };
+    button.addEventListener('click', e => { e.stopPropagation(); const open = menu.hidden; beforeToggle(); menu.hidden = !open; button.setAttribute('aria-expanded', String(open)); });
+    menu.addEventListener('click', e => e.stopPropagation());
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    return close;
+  },
+  async copyText(value) {
+    if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(value); return true; } catch (_) {} }
+    const ta = document.createElement('textarea'); ta.value = value; ta.setAttribute('readonly',''); ta.style.position = 'fixed'; ta.style.top = '-9999px'; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) {} ta.remove(); return ok;
+  },
+  async share(data, notify) {
+    if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    notify(await this.copyText(data.url));
   }
 });
+
+(()=>{if(window.__oaToast)return;window.__oaToast=true;
+window.OpenAAUI=window.OpenAAUI||{};
+let el=null,timer=0;
+function ensure(){if(el)return el;el=document.createElement("div");el.className="oa-toast";el.setAttribute("role","status");el.setAttribute("aria-live","polite");document.body.append(el);return el}
+window.OpenAAUI.toast=function(message,ms){const t=ensure();t.textContent=String(message||"");requestAnimationFrame(()=>t.classList.add("oa-toast-show"));if(timer)clearTimeout(timer);timer=setTimeout(()=>{t.classList.remove("oa-toast-show")},ms||2500)};
+})();
+// Upgrade already-generated pages; new pages use the shared header template.
+const headerRow = document.querySelector('header#top .wrap');
+if (headerRow && !headerRow.querySelector('.oa-actions')) {
+  headerRow.insertAdjacentHTML('beforeend', "<div class=\"oa-actions\" aria-label=\"页面操作\">\n      <div class=\"oa-sites\">\n        <button\n          class=\"oa-icon\"\n          type=\"button\"\n          data-sites-btn\n          aria-label=\"OpenAA 家族站点\"\n          title=\"OpenAA 家族站点\"\n          aria-expanded=\"false\"\n          aria-controls=\"sitesMenu\"\n        >\n          <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n          <rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect>\n          <rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"></rect>\n          <rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect>\n          <rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"></rect>\n        </svg>\n        </button>\n        <nav class=\"oa-menu\" id=\"sitesMenu\" aria-label=\"OpenAA 家族站点\" hidden>\n          <a href=\"https://openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">OpenAA</a><a href=\"https://go.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Go导航</a><a href=\"https://en.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">EN英语</a><a href=\"https://dmv.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">DMV题库</a><a href=\"https://tools.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Tools工具</a><a href=\"https://box.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Box百宝箱</a><a href=\"https://number.openaa.com/\" target=\"_blank\" rel=\"noopener noreferrer\">Number手机靓号</a>\n        </nav>\n      </div>\n      <button class=\"oa-icon\" type=\"button\" data-share aria-label=\"分享当前页面\" title=\"分享当前页面\">\n        <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n          <circle cx=\"18\" cy=\"5\" r=\"3\"></circle>\n          <circle cx=\"6\" cy=\"12\" r=\"3\"></circle>\n          <circle cx=\"18\" cy=\"19\" r=\"3\"></circle>\n          <path d=\"m8.7 10.7 6.6-4.4\"></path>\n          <path d=\"m8.7 13.3 6.6 4.4\"></path>\n        </svg>\n      </button>\n    </div>\n  </div>");
+  document.querySelector('.mainnav .nav-actions')?.remove();
+  document.getElementById('share-status')?.remove();
+}
+const siteButton = document.querySelector('[data-sites-btn]');
+const siteMenu = document.getElementById('sitesMenu');
+if (siteButton && siteMenu) {
+  const close = OpenAAUI.bindMenu(siteButton, siteMenu);
+  siteMenu.addEventListener('click', event => { if (event.target.closest('a')) close(); });
+}
+const shareButton = document.querySelector('[data-share]');
+if (shareButton) shareButton.addEventListener('click', () => OpenAAUI.share({title: document.title, url: location.href}, ok => OpenAAUI.toast(ok ? '链接已复制' : '复制失败，请手动复制网址')));
 
 // Match the genealogy site's scroll threshold and floating control.
 const floatingNavigation = document.createElement('div');
